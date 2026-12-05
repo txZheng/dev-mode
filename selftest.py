@@ -66,15 +66,15 @@ def a2():
         if len(cells) >= 3 and "playbooks/" in cells[2]:
             rows.append(cells[2].strip("` "))
     missing = [r for r in rows if not (ROOT / r).is_file()]
-    record("A2", len(rows) == 5 and not missing,
-           "路由表恰好 5 行且第三列 playbook 均存在（解析到 %d 行，缺失 %s）"
+    record("A2", len(rows) == 6 and not missing,
+           "路由表恰好 6 行且第三列 playbook 均存在（解析到 %d 行，缺失 %s）"
            % (len(rows), missing))
 
 
 def a3():
     files = sorted(PB_DIR.glob("*.md"))
-    record("A3", len(files) == 5,
-           "playbooks/ 下恰好 5 个 .md（实际 %d: %s）"
+    record("A3", len(files) == 6,
+           "playbooks/ 下恰好 6 个 .md（实际 %d: %s）"
            % (len(files), [f.name for f in files]))
 
 

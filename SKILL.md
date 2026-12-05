@@ -1,6 +1,6 @@
 ---
 name: dev-mode
-description: 个人开发纪律。任何涉及写代码、修 bug、发版、建仓库、科研实验的任务开始时必须先加载本 skill：先用复杂度闸门判定，简单任务走快速通道直接做，其余按路由表命中唯一 playbook 执行；结论按通道自审（快速通道一行声明分类，其余三行）。适用于所有开发场景。
+description: 个人开发纪律。任何涉及写代码、修 bug、发版、建仓库、科研实验、清理迁移残留的任务开始时必须先加载本 skill：先用复杂度闸门判定，简单任务走快速通道直接做，其余按路由表命中唯一 playbook 执行；结论按通道自审（首行结构化两行，防快照截断；快速通道一行声明分类）。完整通道首句须自证版本/GATE/ROUTE。适用于所有开发场景。
 ---
 # dev-mode skill
 
@@ -10,12 +10,12 @@ description: 个人开发纪律。任何涉及写代码、修 bug、发版、建
 
 ### 快速通道（复杂度闸门）
 
-进入下表路由前先过闸门：以下四问全部答"否"，直接做——跳过 playbook 与三行自审，仅在结论末尾保留一行「声明分类：<结论> measured/inferred/guess」；有一问答"是"则走下方正常路由。
+进入下表路由前先过闸门：以下四问全部答"否"，直接做——跳过 playbook 与结构化两行自审，仅在结论首行保留一行「GATE=quick; CLAIMS=measured:<n>/inferred:<n>/guess:<n>」；有一问答"是"则走下方正常路由。
 
-1. 会改 2 个以上文件 / 跨仓库吗？
+1. 会改 ≥2 个文件（含跨仓库）吗？
 2. 会发版或产生对外影响吗？
 3. 边界或验收标准不清晰吗？
-4. 可能触碰不可逆操作（删数据、push/发布、改共享配置）吗？
+4. 会触碰不可逆操作（删数据、push/发布、改共享配置、删软链）吗？
 
 - P5 在快速通道同样不可协商：一旦要动不可逆操作，停下问，问完再动。
 - 做着做着超出任一闸门条件（文件数超了、要动了不可逆的东西），当场升级回下方路由表，不许"顺手继续"。
@@ -26,15 +26,17 @@ description: 个人开发纪律。任何涉及写代码、修 bug、发版、建
 | 任务类型 | 触发特征 | playbook |
 |---|---|---|
 | `dsh-plugin` | 改动涉及 `dsh.bundle.patch` / `cordis.patch.yml` / preset / 插件页 / 重启或热重载生效问题 | `playbooks/dsh-plugin.md` |
+| `cleanup/migration` | 清理迁移残留：改历史路径/文档路径修正、删改软链、迁移解释器默认值、仓库搬迁善后；无"失败现象"却常被误判为 bug-fix，故在 bug-fix 之前判断 | `playbooks/cleanup-migration.md` |
 | `bug-fix` | 已有失败现象：报错、测试挂、行为不符预期、用户报告"不对" | `playbooks/bug-fix.md` |
-| `release` | 版本号、changelog、tag、发版、镜像仓库同步、README 漂移修正 | `playbooks/release.md` |
+| `release` | 版本号、changelog、tag、发版、镜像仓库同步、文档一致性修正 | `playbooks/release.md` |
 | `research-experiment` | 论文/实验/统计/图表/审稿/基金；或任务涉及 `research` 框架、`verify/` 复算 | `playbooks/research-experiment.md` |
 | `new-project` | 从零起仓库、目录未定、无 CI、无 README | `playbooks/new-project.md` |
 
 路由规则：
-1. 命中即停，只读那一个 playbook，不要五个都读一遍。
-2. 没命中任何一行 → 按 `new-project` 处理，并在结论里标注"路由为推断"。
-3. 路由本身也要自审：结论末尾点名"路由依据 = 触发特征 X"。
+1. 命中即停，只读那一个 playbook，不要六个都读一遍。
+2. 没命中任何一行 → 按 `new-project` 处理，并在 ROUTE 后标注"（推断）"。
+3. 路由本身也要自审：命中的触发特征写进首行 ROUTE=<playbook名>[（推断）]。
+4. 完整通道会话的第一条助手回复必须以一行 `dev-mode loaded: v<版本> / GATE / ROUTE` 开头自证已加载；否则自动加载无法从会话记录验证。
 
 ## 原则索引
 
@@ -55,9 +57,9 @@ description: 个人开发纪律。任何涉及写代码、修 bug、发版、建
 
 ## 自审
 
-自审（完整通道：每次回报末尾三行不许省；快速通道：仅一行声明分类，见路由表快速通道）：
-- 路由依据：<触发特征 X> → <playbook>
-- 受影响原则：<P编号列表，至少一个；P1 要求点名>
-- 声明分类：本条结论 measured / inferred / guess（逐条标）
+自审前置到回报首行（会话快照会截断尾部，末尾自审不可见）；完整通道两行不许省，快速通道仅一行：
+- 第 1 行：`GATE=<full|quick>; ROUTE=<playbook名>[（推断）]; CLAIMS=measured:<n>/inferred:<n>/guess:<n>`；快速通道写 `GATE=quick; CLAIMS=…`（无 ROUTE）。
+- 第 2 行：`P<编号>[, P<编号>...]`（受影响原则；至少一个，P1 要求点名；快速通道省略本行）。
+- 三项内容的落位：路由依据并入 ROUTE；受影响原则保留为第 2 行；声明分类并入 CLAIMS 计数（逐条标）。
 
 不允许用"已验证"代替证据；不允许把 `guess` 写成 `measured`；点不出原则就删掉那句结论。
