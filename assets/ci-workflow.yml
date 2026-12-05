@@ -1,0 +1,66 @@
+# dev-mode 通用 CI 骨架：五个 job，缺一即 selftest(A8) 报错。
+# 复制到目标仓库 .github/workflows/ 后，按该仓库实际入口替换 run 命令；
+# 本文件保证五个 job 名、检查意图与退出码口径齐备，不虚构任何已接入的命令。
+name: discipline-gate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 结构自检 A1–A10
+        run: python3 selftest.py
+
+  node-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 插件 JS 入口语法检查
+        run: |
+          for f in $(find . -path ./node_modules -prune -o \( -name '*.mjs' -o -name '*.js' \) -print); do
+            node --check "$f"
+          done
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 最小会话冒烟，检查固定日志标识
+        run: |
+          # 按目标仓库实际启动命令替换；必须检出 *-ENGAGED / *-SKIPPED 标识
+          echo "smoke: 需接入目标仓库的实际入口命令"
+
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 双语 README 存在且 locale 键集合相等
+        run: |
+          test -f README.md && test -f README.zh.md
+          python3 - <<'PY'
+          import json
+          en = json.load(open('locale/en.json', encoding='utf-8'))
+          zh = json.load(open('locale/zh.json', encoding='utf-8'))
+          assert set(en) == set(zh), 'locale 键集合不等：docs-check 失败'
+          PY
+
+  drift-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: README 版本位与 SYNC-LOG 字段校验
+        run: |
+          python3 - <<'PY'
+          import re
+          readme = open('README.md', encoding='utf-8').read()
+          assert re.search(r'当前版本', readme), 'README 缺版本位'
+          sync = open('SYNC-LOG.md', encoding='utf-8').read()
+          header = next((l for l in sync.splitlines() if l.startswith('|') and '日期' in l), '')
+          for field in ['日期', '源仓库@commit', '目标仓库@commit', '变更类型', '对应 PR/issue', '核对人', '证据链接']:
+              assert field in header, f'SYNC-LOG 缺字段 {field}'
+          # 目标仓库在此追加：README 工具数/版本与清单比对、SYNC-LOG 末行与 tag 比对
+          PY
