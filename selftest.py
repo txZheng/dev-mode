@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """dev-mode skill 包结构自检（stdlib only，python3，无依赖）。
 
-断言 A1–A12 见 dev-mode 设计文档 3.6 节；只做文本 grep 与文件存在性检查，
+断言 A1–A13 见 dev-mode 设计文档 3.6 节；只做文本 grep 与文件存在性检查，
 不解析 Markdown 语义、不发网络、不装依赖。
 
 退出码约定（沿用 research 的「标准库优先 + 退出码」口径）：
@@ -181,9 +181,41 @@ def a12():
            + ("" if not problems else "；问题 " + str(problems)))
 
 
+def jobs_under_jobs_key(text):
+    """Return job names defined directly under a top-level `jobs:` key."""
+    names = set()
+    inside = False
+    for line in text.splitlines():
+        if re.match(r"^jobs:[ ]*$", line):
+            inside = True
+            continue
+        if inside:
+            if re.match(r"^[A-Za-z0-9_-]", line):
+                break
+            m = re.match(r"^  ([A-Za-z0-9_-]+):[ ]*$", line)
+            if m:
+                names.add(m.group(1))
+    return names
+
+
+def a13():
+    skeleton = jobs_under_jobs_key(read(AS_DIR / "ci-workflow.yml"))
+    actual = set()
+    for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        actual |= jobs_under_jobs_key(read(wf))
+    extra = sorted(actual - skeleton)
+    missing = sorted(skeleton - actual)
+    msg = "实际 job ⊆ 骨架 job（实际 %s；骨架 %s）" % (sorted(actual), sorted(skeleton))
+    if extra:
+        msg += "；多出的 job 名（即骨架缺失的 job 名）%s" % extra
+    if missing:
+        msg += "；骨架有而实际工作流未出现 %s" % missing
+    record("A13", not extra, msg)
+
+
 def main():
     try:
-        for check in (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12):
+        for check in (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13):
             check()
     except Exception as exc:
         print("[ERROR] 运行错误: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
