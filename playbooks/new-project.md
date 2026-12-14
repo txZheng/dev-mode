@@ -8,8 +8,8 @@
 2. 复制 `assets/readme-skeleton.md` 为 `README.md` + `README.zh.md`，填定位句与能力表（按 8 节固定顺序）→ **资产：README 骨架**。
 3. 复制 `assets/ci-workflow.yml` 到 `.github/workflows/`，保留五个 job（selftest / node-check / smoke / docs-check / drift-check）→ **资产：CI yml**。
 4. 建 `examples/`：至少一份带问题样例 + `expected.json`（must_hit / must_not_hit）→ **P3**。
-5. 写 `selftest.py`（结构断言 A1–A10），本地跑通并贴固定日志标识与退出码 → **P6 / P9**。
-6. 自审三行 + 逐条声明分类 → **P1 / P2**。
+5. 写 `selftest.py`（结构断言 A1–A12），本地跑通并贴固定日志标识与退出码 → **P6 / P9**。
+6. 自审两行 + 逐条声明分类 → **P1 / P2**。
 
 ## 完成判据
 

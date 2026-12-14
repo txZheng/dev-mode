@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 结构自检 A1–A10
+      - name: 结构自检 A1–A12
         run: python3 selftest.py
 
   node-check:

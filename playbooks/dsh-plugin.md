@@ -10,7 +10,7 @@
 4. CI 加 `node --check` 与 smoke test，见 `assets/ci-workflow.yml` 的 `node-check` / `smoke` job → **资产：CI yml**。
 5. 双语 README + `locale/en.json` / `zh.json` 键对齐，写进 `docs-check` job → **P8 / P9**。
 6. 证据：贴实际跑过的命令与固定日志标识（`*-ENGAGED` / `*-SKIPPED` 之类），标行号 → **P6**。
-7. 自审三行 + 逐条声明分类；"是否该改 Host/Client"这类判断标 `inferred` → **P1 / P2 / P5**。
+7. 自审两行 + 逐条声明分类；"是否该改 Host/Client"这类判断标 `inferred` → **P1 / P2 / P5**。
 
 ## 完成判据
 

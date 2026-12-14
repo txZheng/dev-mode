@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """dev-mode skill 包结构自检（stdlib only，python3，无依赖）。
 
-断言 A1–A10 见 dev-mode 设计文档 3.6 节；只做文本 grep 与文件存在性检查，
+断言 A1–A12 见 dev-mode 设计文档 3.6 节；只做文本 grep 与文件存在性检查，
 不解析 Markdown 语义、不发网络、不装依赖。
 
 退出码约定（沿用 research 的「标准库优先 + 退出码」口径）：
@@ -66,15 +66,15 @@ def a2():
         if len(cells) >= 3 and "playbooks/" in cells[2]:
             rows.append(cells[2].strip("` "))
     missing = [r for r in rows if not (ROOT / r).is_file()]
-    record("A2", len(rows) == 6 and not missing,
-           "路由表恰好 6 行且第三列 playbook 均存在（解析到 %d 行，缺失 %s）"
+    record("A2", len(rows) == 7 and not missing,
+           "路由表恰好 7 行且第三列 playbook 均存在（解析到 %d 行，缺失 %s）"
            % (len(rows), missing))
 
 
 def a3():
     files = sorted(PB_DIR.glob("*.md"))
-    record("A3", len(files) == 6,
-           "playbooks/ 下恰好 6 个 .md（实际 %d: %s）"
+    record("A3", len(files) == 7,
+           "playbooks/ 下恰好 7 个 .md（实际 %d: %s）"
            % (len(files), [f.name for f in files]))
 
 
@@ -152,9 +152,38 @@ def a10():
            "SYNC-LOG.md 表头含 7 个固定字段" + ("" if not missing else "；缺失 " + str(missing)))
 
 
+def a11():
+    text = read(SKILL)
+    fm_match = re.match(r"^---\n(.*?)\n---", text, re.S)
+    fm = fm_match.group(1) if fm_match else ""
+    has_name = bool(re.search(r"^name:\s*dev-mode\s*$", fm, re.M))
+    has_ver = bool(re.search(r"^version:\s*\d+\.\d+\.\d+\s*$", fm, re.M))
+    p_nums = [int(m) for m in re.findall(r"\|\s*P(\d+)\s*\|", "\n".join(section(text, "## 原则索引")))]
+    contiguous = p_nums == list(range(1, len(p_nums) + 1)) and len(p_nums) >= 10
+    ok = has_name and has_ver and contiguous
+    record("A11", ok,
+           f"Frontmatter 合法且原则编号 P1..P{len(p_nums)} 连续（name={has_name}, ver={has_ver}, nums={p_nums}）")
+
+
+def a12():
+    skill_text = read(SKILL)
+    valid_p = set(re.findall(r"\|\s*(P\d+)\s*\|", "\n".join(section(skill_text, "## 原则索引"))))
+    problems = []
+    for md in [SKILL] + list(PB_DIR.glob("*.md")) + list(AS_DIR.glob("*.md")):
+        if "自审三行" in read(md):
+            problems.append(f"{md.name}: 残留过时表述 '自审三行'")
+    for pb in sorted(PB_DIR.glob("*.md")):
+        for ref in sorted(set(re.findall(r"\bP\d+\b", read(pb)))):
+            if ref not in valid_p:
+                problems.append(f"{pb.name}: 引用了未定义原则 {ref}")
+    record("A12", not problems,
+           "跨文件文案一致且 playbook 原则引用无悬空"
+           + ("" if not problems else "；问题 " + str(problems)))
+
+
 def main():
     try:
-        for check in (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10):
+        for check in (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12):
             check()
     except Exception as exc:
         print("[ERROR] 运行错误: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
