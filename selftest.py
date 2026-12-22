@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""dev-mode skill 包结构自检（stdlib only，python3，无依赖）。
+"""dev-mode v2.0 skill 包结构自检（stdlib only，python3，无依赖）。
 
-断言 A1–A13 见 dev-mode 设计文档 3.6 节；只做文本 grep 与文件存在性检查，
-不解析 Markdown 语义、不发网络、不装依赖。
-
-退出码约定（沿用 research 的「标准库优先 + 退出码」口径）：
+退出码约定：
     0 = 全部断言通过
     1 = 有断言失败（结构漂移）
     2 = 运行错误（读文件/解析异常）
@@ -49,16 +46,16 @@ def section(text, heading):
 
 def a1():
     text = read(SKILL)
-    tokens = ["## 路由表", "## 原则索引", "## 自审"]
+    tokens = ["## 5 条核心铁律", "## 按需专案清单", "## 回报纪律"]
     missing = [t for t in tokens if not any(l.strip().startswith(t) for l in text.splitlines())]
     record("A1", not missing,
-           "SKILL.md 含路由表/原则索引/自审三个二级标题"
+           "SKILL.md 含核心铁律/按需专案清单/回报纪律三个二级标题"
            + ("" if not missing else "；缺失 " + str(missing)))
 
 
 def a2():
     rows = []
-    for line in section(read(SKILL), "## 路由表"):
+    for line in section(read(SKILL), "## 按需专案清单"):
         s = line.strip()
         if not s.startswith("|"):
             continue
@@ -66,15 +63,15 @@ def a2():
         if len(cells) >= 3 and "playbooks/" in cells[2]:
             rows.append(cells[2].strip("` "))
     missing = [r for r in rows if not (ROOT / r).is_file()]
-    record("A2", len(rows) == 7 and not missing,
-           "路由表恰好 7 行且第三列 playbook 均存在（解析到 %d 行，缺失 %s）"
+    record("A2", len(rows) == 4 and not missing,
+           "专案清单表恰好 4 行且第三列清单均存在（解析到 %d 行，缺失 %s）"
            % (len(rows), missing))
 
 
 def a3():
     files = sorted(PB_DIR.glob("*.md"))
-    record("A3", len(files) == 7,
-           "playbooks/ 下恰好 7 个 .md（实际 %d: %s）"
+    record("A3", len(files) == 4,
+           "playbooks/ 下恰好 4 个专案清单 .md（实际 %d: %s）"
            % (len(files), [f.name for f in files]))
 
 
@@ -89,7 +86,7 @@ def a4():
         if n < 5:
             problems.append(p.name + ": 编号步骤 %d < 5" % n)
     record("A4", not problems,
-           "每个 playbook 含 ## 步骤且编号步骤 ≥ 5"
+           "每个专案清单含 ## 步骤且编号步骤 ≥ 5"
            + ("" if not problems else "；问题 " + str(problems)))
 
 
@@ -100,7 +97,7 @@ def a5():
             if not (ROOT / ref).is_file():
                 problems.append(p.name + ": " + ref)
     record("A5", not problems,
-           "playbook 引用的 assets/<name> 均存在"
+           "清单引用的 assets/<name> 均存在"
            + ("" if not problems else "；悬空引用 " + str(problems)))
 
 
@@ -111,12 +108,10 @@ def a6():
 
 
 def a7():
-    tags = ["借鉴 pstack", "既有习惯", "新增"]
-    rows = [l.strip() for l in section(read(SKILL), "## 原则索引")
-            if l.strip().startswith("|") and re.search(r"\bP\d+\b", l.strip())]
-    bad = [r for r in rows if not any(t in r for t in tags)]
-    record("A7", bool(rows) and not bad,
-           "原则索引每条均带来源标注（解析到 %d 条，缺标注 %d 条）" % (len(rows), len(bad)))
+    lines = section(read(SKILL), "## 5 条核心铁律")
+    nums = [int(m.group(1)) for l in lines for m in [re.match(r"^(\d+)\.\s+\*\*", l.strip())] if m]
+    ok = nums == [1, 2, 3, 4, 5]
+    record("A7", ok, f"核心铁律恰好 5 条且编号连续（实际 {nums}）")
 
 
 def a8():
@@ -158,34 +153,27 @@ def a11():
     fm = fm_match.group(1) if fm_match else ""
     has_name = bool(re.search(r"^name:\s*dev-mode\s*$", fm, re.M))
     ver_match = re.search(r"^version:\s*(\d+\.\d+\.\d+)\s*$", fm, re.M)
-    has_ver = bool(ver_match)
     fm_ver = ver_match.group(1) if ver_match else ""
-    h1_match = re.search(r"^#\s+dev-mode skill \(v(\d+\.\d+\.\d+)\)\s*$", text, re.M)
+    h1_match = re.search(r"^#\s+dev-mode \(v(\d+\.\d+\.\d+)\)\s*$", text, re.M)
     body_ver = h1_match.group(1) if h1_match else ""
     ver_synced = bool(fm_ver) and fm_ver == body_ver
-    p_nums = [int(m) for m in re.findall(r"\|\s*P(\d+)\s*\|", "\n".join(section(text, "## 原则索引")))]
-    contiguous = p_nums == list(range(1, len(p_nums) + 1)) and len(p_nums) >= 10
-    ok = has_name and has_ver and ver_synced and contiguous
+    line_count = len(text.splitlines())
+    concise = line_count <= 45
+    ok = has_name and ver_synced and concise
     record("A11", ok,
-           f"Frontmatter 与正文标题版本一致且原则编号 P1..P{len(p_nums)} 连续（name={has_name}, fm_ver={fm_ver}, body_ver={body_ver}, nums={p_nums}）")
+           f"Frontmatter 与正文标题版本一致且 SKILL.md 保持一屏极简（name={has_name}, fm_ver={fm_ver}, body_ver={body_ver}, lines={line_count}）")
 
 
 def a12():
-    skill_text = read(SKILL)
-    valid_p = set(re.findall(r"\|\s*(P\d+)\s*\|", "\n".join(section(skill_text, "## 原则索引"))))
-    stale_tokens = ["自审三行", "自检 10/10", "回归 10/10", "CLAIMS=见正文逐条"]
+    stale_tokens = ["自审三行", "自审两行", "自检 10/10", "回归 10/10", "CLAIMS=见正文逐条", "GATE=full"]
     problems = []
     for md in [SKILL] + list(PB_DIR.glob("*.md")) + list(AS_DIR.glob("*.md")):
         content = read(md)
         for tok in stale_tokens:
             if tok in content:
                 problems.append(f"{md.name}: 残留过时表述 '{tok}'")
-    for pb in sorted(PB_DIR.glob("*.md")):
-        for ref in sorted(set(re.findall(r"\bP\d+\b", read(pb)))):
-            if ref not in valid_p:
-                problems.append(f"{pb.name}: 引用了未定义原则 {ref}")
     record("A12", not problems,
-           "跨文件文案一致且 playbook 原则引用无悬空"
+           "跨文件文案一致且无 v1 过时格式残留"
            + ("" if not problems else "；问题 " + str(problems)))
 
 
