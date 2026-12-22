@@ -157,21 +157,29 @@ def a11():
     fm_match = re.match(r"^---\n(.*?)\n---", text, re.S)
     fm = fm_match.group(1) if fm_match else ""
     has_name = bool(re.search(r"^name:\s*dev-mode\s*$", fm, re.M))
-    has_ver = bool(re.search(r"^version:\s*\d+\.\d+\.\d+\s*$", fm, re.M))
+    ver_match = re.search(r"^version:\s*(\d+\.\d+\.\d+)\s*$", fm, re.M)
+    has_ver = bool(ver_match)
+    fm_ver = ver_match.group(1) if ver_match else ""
+    h1_match = re.search(r"^#\s+dev-mode skill \(v(\d+\.\d+\.\d+)\)\s*$", text, re.M)
+    body_ver = h1_match.group(1) if h1_match else ""
+    ver_synced = bool(fm_ver) and fm_ver == body_ver
     p_nums = [int(m) for m in re.findall(r"\|\s*P(\d+)\s*\|", "\n".join(section(text, "## 原则索引")))]
     contiguous = p_nums == list(range(1, len(p_nums) + 1)) and len(p_nums) >= 10
-    ok = has_name and has_ver and contiguous
+    ok = has_name and has_ver and ver_synced and contiguous
     record("A11", ok,
-           f"Frontmatter 合法且原则编号 P1..P{len(p_nums)} 连续（name={has_name}, ver={has_ver}, nums={p_nums}）")
+           f"Frontmatter 与正文标题版本一致且原则编号 P1..P{len(p_nums)} 连续（name={has_name}, fm_ver={fm_ver}, body_ver={body_ver}, nums={p_nums}）")
 
 
 def a12():
     skill_text = read(SKILL)
     valid_p = set(re.findall(r"\|\s*(P\d+)\s*\|", "\n".join(section(skill_text, "## 原则索引"))))
+    stale_tokens = ["自审三行", "自检 10/10", "回归 10/10", "CLAIMS=见正文逐条"]
     problems = []
     for md in [SKILL] + list(PB_DIR.glob("*.md")) + list(AS_DIR.glob("*.md")):
-        if "自审三行" in read(md):
-            problems.append(f"{md.name}: 残留过时表述 '自审三行'")
+        content = read(md)
+        for tok in stale_tokens:
+            if tok in content:
+                problems.append(f"{md.name}: 残留过时表述 '{tok}'")
     for pb in sorted(PB_DIR.glob("*.md")):
         for ref in sorted(set(re.findall(r"\bP\d+\b", read(pb)))):
             if ref not in valid_p:
